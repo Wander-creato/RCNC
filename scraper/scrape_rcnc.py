@@ -1,9 +1,9 @@
-"""Scrape récursivement le site RCNC et sauvegarde les pages en texte.
+"""Scrape recursivement le site RCNC et sauvegarde les pages en texte.
 
 Ce script parcourt les pages HTML de https://rcnc.gouv.nc, extrait le texte
 lisible, puis sauvegarde chaque page dans `data/raw/` au format `.txt`.
 Un fichier d'index JSON est maintenu pour permettre la reprise sans
-retélécharger les pages déjà traitées.
+retelecharger les pages deja traitees.
 """
 
 from __future__ import annotations
@@ -62,7 +62,7 @@ def configurer_logs() -> None:
 
 
 def normaliser_url(url: str) -> str | None:
-    """Normalise une URL pour éviter les doublons (fragments, slash final, etc.)."""
+    """Normalise une URL pour eviter les doublons (fragments, slash final, etc.)."""
     if not url:
         return None
 
@@ -82,19 +82,19 @@ def normaliser_url(url: str) -> str | None:
 
 
 def url_est_interne(url: str) -> bool:
-    """Vérifie que l'URL appartient bien au domaine RCNC."""
+    """Verifie que l'URL appartient bien au domaine RCNC."""
     domaine = urlparse(url).netloc.lower()
     return domaine == DOMAINE_AUTORISE or domaine.endswith(f".{DOMAINE_AUTORISE}")
 
 
-def extension_est_ignorée(url: str) -> bool:
+def extension_est_ignoree(url: str) -> bool:
     """Ignore les fichiers binaires/non-HTML pour rester sur des pages textuelles."""
     chemin = urlparse(url).path.lower()
     return any(chemin.endswith(ext) for ext in EXTENSIONS_A_IGNORER)
 
 
 def creer_session_http() -> requests.Session:
-    """Crée une session HTTP partagée avec un User-Agent explicite."""
+    """Cree une session HTTP partagee avec un User-Agent explicite."""
     session = requests.Session()
     session.headers.update(
         {
@@ -108,7 +108,7 @@ def creer_session_http() -> requests.Session:
 
 
 def charger_index() -> dict[str, dict[str, Any]]:
-    """Charge l'index JSON de reprise si présent."""
+    """Charge l'index JSON de reprise si present."""
     if not FICHIER_INDEX.exists():
         return {}
 
@@ -116,7 +116,7 @@ def charger_index() -> dict[str, dict[str, Any]]:
         contenu = json.loads(FICHIER_INDEX.read_text(encoding="utf-8"))
         if isinstance(contenu, dict):
             return contenu
-        logging.warning("Index illisible (format inattendu). Un nouvel index sera créé.")
+        logging.warning("Index illisible (format inattendu). Un nouvel index sera cree.")
     except (json.JSONDecodeError, OSError) as erreur:
         logging.warning("Impossible de lire l'index existant: %s", erreur)
 
@@ -132,7 +132,7 @@ def sauvegarder_index(index: dict[str, dict[str, Any]]) -> None:
 
 
 def generer_nom_fichier(url: str) -> str:
-    """Génère un nom de fichier stable à partir de l'URL."""
+    """Genere un nom de fichier stable a partir de l'URL."""
     chemin = urlparse(url).path.strip("/")
     base = chemin.split("/")[-1] if chemin else "accueil"
     base = re.sub(r"[^a-zA-Z0-9]+", "-", base).strip("-").lower() or "page"
@@ -141,7 +141,7 @@ def generer_nom_fichier(url: str) -> str:
 
 
 def extraire_infos_page(html: str, url_source: str) -> tuple[str, str, list[str]]:
-    """Extrait titre, texte nettoyé, et liens internes depuis une page HTML."""
+    """Extrait titre, texte nettoye, et liens internes depuis une page HTML."""
     soupe = BeautifulSoup(html, "html.parser")
 
     for balise in soupe(["script", "style", "noscript"]):
@@ -165,7 +165,7 @@ def extraire_infos_page(html: str, url_source: str) -> tuple[str, str, list[str]
             continue
         if not url_est_interne(url_candidate):
             continue
-        if extension_est_ignorée(url_candidate):
+        if extension_est_ignoree(url_candidate):
             continue
         liens_trouves.add(url_candidate)
 
@@ -180,7 +180,7 @@ def sauvegarder_page_txt(
     date_derniere_modif: str | None,
     date_scraping_utc: str,
 ) -> str:
-    """Sauvegarde une page au format .txt avec métadonnées en en-tête."""
+    """Sauvegarde une page au format .txt avec metadonnees en en-tete."""
     nom_fichier = generer_nom_fichier(url)
     chemin_fichier = DOSSIER_SORTIE / nom_fichier
     contenu = (
@@ -196,7 +196,7 @@ def sauvegarder_page_txt(
 
 
 def explorer_site() -> None:
-    """Parcourt récursivement le site RCNC et sauvegarde les pages textuelles."""
+    """Parcourt recursivement le site RCNC et sauvegarde les pages textuelles."""
     DOSSIER_SORTIE.mkdir(parents=True, exist_ok=True)
     index = charger_index()
     session = creer_session_http()
@@ -214,37 +214,37 @@ def explorer_site() -> None:
             continue
         urls_visitees_cette_session.add(url_courante)
 
-        if not url_est_interne(url_courante) or extension_est_ignorée(url_courante):
+        if not url_est_interne(url_courante) or extension_est_ignoree(url_courante):
             continue
 
         entree_index = index.get(url_courante)
         if entree_index:
             nom_fichier = entree_index.get("fichier", "")
             if nom_fichier and (DOSSIER_SORTIE / nom_fichier).exists():
-                logging.info("Déjà sauvegardée (skip téléchargement): %s", url_courante)
+                logging.info("Deja sauvegardee (skip telechargement): %s", url_courante)
                 for lien in entree_index.get("liens_sortants", []):
                     if lien not in urls_visitees_cette_session:
                         file_urls.append(lien)
                 continue
 
-        logging.info("Téléchargement: %s", url_courante)
+        logging.info("Telechargement: %s", url_courante)
         try:
             reponse = session.get(url_courante, timeout=TIMEOUT_REQUETE)
         except requests.RequestException as erreur:
             total_erreurs += 1
-            logging.warning("Erreur réseau sur %s: %s", url_courante, erreur)
+            logging.warning("Erreur reseau sur %s: %s", url_courante, erreur)
             continue
 
         if reponse.status_code != 200:
             total_erreurs += 1
             logging.warning(
-                "Réponse HTTP %s sur %s", reponse.status_code, url_courante
+                "Reponse HTTP %s sur %s", reponse.status_code, url_courante
             )
             continue
 
         type_contenu = reponse.headers.get("Content-Type", "").lower()
         if "text/html" not in type_contenu and "application/xhtml+xml" not in type_contenu:
-            logging.info("Contenu non HTML ignoré: %s (%s)", url_courante, type_contenu)
+            logging.info("Contenu non HTML ignore: %s (%s)", url_courante, type_contenu)
             continue
 
         url_finale = normaliser_url(reponse.url) or url_courante
@@ -285,7 +285,7 @@ def explorer_site() -> None:
         sauvegarder_index(index)
         total_nouvelles_pages += 1
         logging.info(
-            "Sauvegardé: %s | titre='%s' | liens internes=%d",
+            "Sauvegarde: %s | titre='%s' | liens internes=%d",
             nom_fichier,
             titre,
             len(liens_sortants),
@@ -294,10 +294,10 @@ def explorer_site() -> None:
         delai = random.uniform(DELAI_MIN_SECONDES, DELAI_MAX_SECONDES)
         time.sleep(delai)
 
-    logging.info("Scraping terminé.")
-    logging.info("Nouvelles pages sauvegardées: %d", total_nouvelles_pages)
-    logging.info("Pages indexées au total: %d", len(index))
-    logging.info("Erreurs rencontrées: %d", total_erreurs)
+    logging.info("Scraping termine.")
+    logging.info("Nouvelles pages sauvegardees: %d", total_nouvelles_pages)
+    logging.info("Pages indexees au total: %d", len(index))
+    logging.info("Erreurs rencontrees: %d", total_erreurs)
 
 
 if __name__ == "__main__":
