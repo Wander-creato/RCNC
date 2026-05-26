@@ -18,7 +18,6 @@ from typing import Any
 import chromadb
 import requests
 from dotenv import load_dotenv
-from mistralai import Mistral
 from sentence_transformers import SentenceTransformer
 
 RACINE_PROJET = Path(__file__).resolve().parents[1]
@@ -153,21 +152,53 @@ def generer_reponse_mistral_api(prompt: str) -> str:
         raise RuntimeError("MISTRAL_API_KEY absente dans les variables d'environnement.")
 
     modele_mistral = os.getenv("MISTRAL_MODEL", "mistral-small-latest")
-    client = Mistral(api_key=cle_api)
-    reponse = client.chat.complete(
-        model=modele_mistral,
-        messages=[{"role": "user", "content": prompt}],
-        temperature=0.1,
-    )
+    texte = ""
 
-    message = reponse.choices[0].message
-    contenu = getattr(message, "content", "")
-    if isinstance(contenu, list):
-        texte = " ".join(
-            bloc.text for bloc in contenu if hasattr(bloc, "text") and getattr(bloc, "text", "")
-        ).strip()
-    else:
-        texte = str(contenu).strip()
+    # SDK recente (mistralai >= 1.x)
+    try:
+        from mistralai import Mistral  # type: ignore
+
+        client = Mistral(api_key=cle_api)
+        reponse = client.chat.complete(
+            model=modele_mistral,
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.1,
+        )
+        message = reponse.choices[0].message
+        contenu = getattr(message, "content", "")
+        if isinstance(contenu, list):
+            texte = " ".join(
+                bloc.text
+                for bloc in contenu
+                if hasattr(bloc, "text") and getattr(bloc, "text", "")
+            ).strip()
+        else:
+            texte = str(contenu).strip()
+    except Exception:
+        # SDK ancienne (mistralai 0.x): API MistralClient
+        try:
+            from mistralai.client import MistralClient  # type: ignore
+            from mistralai.models.chat_completion import ChatMessage  # type: ignore
+        except Exception as erreur_import:
+            raise RuntimeError(
+                "SDK mistralai incompatible. Installez une version recente "
+                "avec: pip install --upgrade mistralai"
+            ) from erreur_import
+
+        client_legacy = MistralClient(api_key=cle_api)
+        try:
+            reponse_legacy = client_legacy.chat(
+                model=modele_mistral,
+                messages=[ChatMessage(role="user", content=prompt)],
+                temperature=0.1,
+            )
+        except TypeError:
+            # Certaines versions legacy ne supportent pas temperature.
+            reponse_legacy = client_legacy.chat(
+                model=modele_mistral,
+                messages=[ChatMessage(role="user", content=prompt)],
+            )
+        texte = str(reponse_legacy.choices[0].message.content).strip()
 
     if not texte:
         raise RuntimeError("L'API Mistral a retourne une reponse vide.")
