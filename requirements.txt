@@ -1,0 +1,39 @@
+# =============================================================================
+# RCNC.ai - Dépendances Python pour la Phase 1
+# =============================================================================
+# Installation :   pip install -r requirements.txt
+# Python requis :  >= 3.11
+# =============================================================================
+
+# ---- Étape 1 : scraping --------------------------------------------------
+# Requêtes HTTP simples et robustes.
+requests>=2.32,<3.0
+# Parsing HTML tolérant aux pages mal formées.
+beautifulsoup4>=4.12,<5.0
+# Backend HTML rapide utilisé par BeautifulSoup (optionnel mais conseillé).
+lxml>=5.2,<6.0
+
+# ---- Étape 2 : extraction & nettoyage ------------------------------------
+# Extraction de texte depuis les PDF du RCNC.
+pdfplumber>=0.11,<0.12
+
+# ---- Étape 3 : embeddings & base vectorielle -----------------------------
+# Modèle d'embeddings multilingue (FR/EN) -> "paraphrase-multilingual-mpnet-base-v2".
+sentence-transformers>=2.7,<4.0
+# Base vectorielle persistante sur disque.
+chromadb>=0.5,<0.6
+
+# ---- Étape 4 : RAG / LLM -------------------------------------------------
+# Client officiel Ollama (LLM local mistral:7b).
+ollama>=0.3,<1.0
+# Fallback : API Mistral hébergée.
+mistralai>=1.0,<2.0
+
+# ---- Étape 5 : interface web ---------------------------------------------
+streamlit>=1.36,<2.0
+
+# ---- Utilitaires transverses ---------------------------------------------
+# Variables d'environnement chargées depuis un fichier .env (pas de clé en dur).
+python-dotenv>=1.0,<2.0
+# Barres de progression (utilisées dans pipeline/embed.py).
+tqdm>=4.66,<5.0

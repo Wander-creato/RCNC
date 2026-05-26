@@ -1,0 +1,29 @@
+# --- Python ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+
+# --- Données scrappées et artefacts générés -------------------------------
+# On ne commit pas les pages téléchargées : c'est volumineux, daté, et
+# régénérable en relançant le scraper. Seul le .gitkeep est conservé.
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+vectorstore/*
+!vectorstore/.gitkeep
+
+# --- Modèles HuggingFace mis en cache localement --------------------------
+.cache/
+.huggingface/
+
+# --- Streamlit ------------------------------------------------------------
+.streamlit/secrets.toml
+
+# --- OS / éditeurs --------------------------------------------------------
+.DS_Store
+.idea/
+.vscode/
