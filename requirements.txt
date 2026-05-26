@@ -1,0 +1,10 @@
+beautifulsoup4
+chromadb
+mistralai
+ollama
+pdfplumber
+python-dotenv
+requests
+sentence-transformers
+streamlit
+tqdm
